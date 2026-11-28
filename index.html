@@ -1,0 +1,358 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Weekly Meal Planner</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #f3f7f4;
+            padding: 20px;
+            color: #333;
+        }
+
+        header {
+            background: #238b63;
+            color: white;
+            text-align: center;
+            padding: 25px;
+            border-radius: 12px;
+            margin-bottom: 25px;
+        }
+
+        header h1 {
+            margin-bottom: 10px;
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: auto;
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 3px 12px #00000015;
+        }
+
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 25px;
+            align-items: end;
+        }
+
+        .controls div {
+            flex: 1;
+            min-width: 150px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+        }
+
+        select, input {
+            width: 100%;
+            padding: 11px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            font-size: 15px;
+        }
+
+        button {
+            padding: 11px 18px;
+            border: none;
+            border-radius: 6px;
+            color: white;
+            background: #238b63;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        button:hover {
+            opacity: 0.85;
+        }
+
+        .replace {
+            background: #e69b28;
+        }
+
+        .remove {
+            background: #dc4848;
+        }
+
+        .table-container {
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            min-width: 600px;
+            border-collapse: collapse;
+            text-align: center;
+        }
+
+        th {
+            background: #238b63;
+            color: white;
+            padding: 14px;
+        }
+
+        td {
+            border: 1px solid #ddd;
+            padding: 15px;
+            height: 65px;
+        }
+
+        tr:nth-child(even) {
+            background: #f1f8f4;
+        }
+
+        td.selected {
+            background: #d1f0df;
+            border: 2px solid #238b63;
+        }
+
+        .counter {
+            background: #e0f4e8;
+            padding: 18px;
+            margin-top: 25px;
+            border-radius: 8px;
+            text-align: center;
+            font-size: 18px;
+            font-weight: bold;
+        }
+
+        @media(max-width: 600px) {
+            body {
+                padding: 10px;
+            }
+
+            .container {
+                padding: 15px;
+            }
+
+            header h1 {
+                font-size: 23px;
+            }
+
+            .controls {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .controls div {
+                width: 100%;
+            }
+
+            button {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h1>🍽️ Weekly Meal Planner</h1>
+    <p>Plan your healthy meals for the entire week!</p>
+</header>
+
+<div class="container">
+
+    <h2>Plan Your Meals</h2>
+    <br>
+
+    <div class="controls">
+
+        <div>
+            <label>Select Day</label>
+            <select id="day">
+                <option>Monday</option>
+                <option>Tuesday</option>
+                <option>Wednesday</option>
+                <option>Thursday</option>
+                <option>Friday</option>
+                <option>Saturday</option>
+                <option>Sunday</option>
+            </select>
+        </div>
+
+        <div>
+            <label>Meal Type</label>
+            <select id="mealType">
+                <option>Breakfast</option>
+                <option>Lunch</option>
+                <option>Dinner</option>
+            </select>
+        </div>
+
+        <div>
+            <label>Enter Meal</label>
+            <input type="text" id="meal" placeholder="Enter meal name">
+        </div>
+
+    </div>
+
+    <div class="controls">
+        <button onclick="addMeal()">Add Meal</button>
+        <button class="replace" onclick="replaceMeal()">Replace Meal</button>
+        <button class="remove" onclick="removeMeal()">Remove Meal</button>
+    </div>
+
+    <br>
+    <h2>My Weekly Schedule</h2>
+    <br>
+
+    <div class="table-container">
+        <table>
+            <thead>
+                <tr>
+                    <th>Day</th>
+                    <th>Breakfast</th>
+                    <th>Lunch</th>
+                    <th>Dinner</th>
+                </tr>
+            </thead>
+
+            <tbody id="mealTable">
+                <tr><td>Monday</td><td>-</td><td>-</td><td>-</td></tr>
+                <tr><td>Tuesday</td><td>-</td><td>-</td><td>-</td></tr>
+                <tr><td>Wednesday</td><td>-</td><td>-</td><td>-</td></tr>
+                <tr><td>Thursday</td><td>-</td><td>-</td><td>-</td></tr>
+                <tr><td>Friday</td><td>-</td><td>-</td><td>-</td></tr>
+                <tr><td>Saturday</td><td>-</td><td>-</td><td>-</td></tr>
+                <tr><td>Sunday</td><td>-</td><td>-</td><td>-</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="counter">
+        Filled Meal Slots: <span id="count">0</span> / 21
+    </div>
+
+</div>
+
+<script>
+
+    let meals = {};
+
+    function getSlot() {
+        let day = document.getElementById("day").value;
+        let type = document.getElementById("mealType").value;
+
+        return day + "-" + type;
+    }
+
+    function updateTable() {
+        let rows = document.querySelectorAll("#mealTable tr");
+
+        rows.forEach(row => {
+            let day = row.cells[0].textContent;
+
+            ["Breakfast", "Lunch", "Dinner"].forEach((type, index) => {
+                let key = day + "-" + type;
+
+                row.cells[index + 1].textContent =
+                    meals[key] || "-";
+
+                row.cells[index + 1].classList.toggle(
+                    "selected",
+                    key === getSlot()
+                );
+            });
+        });
+
+        document.getElementById("count").textContent =
+            Object.keys(meals).length;
+    }
+
+    function addMeal() {
+        let meal = document.getElementById("meal").value.trim();
+        let slot = getSlot();
+
+        if (meal === "") {
+            alert("Please enter a meal name!");
+            return;
+        }
+
+        if (meals[slot]) {
+            alert("Meal already exists. Use Replace Meal!");
+            return;
+        }
+
+        meals[slot] = meal;
+        document.getElementById("meal").value = "";
+
+        updateTable();
+        alert("Meal added successfully!");
+    }
+
+    function replaceMeal() {
+        let meal = document.getElementById("meal").value.trim();
+        let slot = getSlot();
+
+        if (meal === "") {
+            alert("Please enter a new meal!");
+            return;
+        }
+
+        if (!meals[slot]) {
+            alert("No existing meal in this slot!");
+            return;
+        }
+
+        meals[slot] = meal;
+        document.getElementById("meal").value = "";
+
+        updateTable();
+        alert("Meal replaced successfully!");
+    }
+
+    function removeMeal() {
+        let slot = getSlot();
+
+        if (!meals[slot]) {
+            alert("No meal found in this slot!");
+            return;
+        }
+
+        delete meals[slot];
+
+        updateTable();
+        alert("Meal removed successfully!");
+    }
+
+    document.getElementById("day").addEventListener("change", updateTable);
+    document.getElementById("mealType").addEventListener("change", updateTable);
+
+    updateTable();
+
+</script>
+
+
+    <!-- JavaScript starts here -->
+    <script>
+
+    // Paste all your backend JavaScript code here
+
+    </script>
+    <!-- JavaScript ends here -->
+
+</body>
+</html>
+
+
+
